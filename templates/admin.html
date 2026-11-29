@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel | Findora{% endblock %}
+
+{% block extra_css %}
+<style>
+  .adm-tabs { display:flex; gap:8px; margin:0 0 28px; flex-wrap:wrap; }
+  .adm-tabs a { padding:9px 18px; border-radius:9px; background:var(--surface); border:1px solid var(--border);
+                color:var(--muted); font-size:14px; font-weight:700; transition:.2s; }
+  .adm-tabs a:hover { color:var(--primary); }
+  .adm-tabs a.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .adm-wrap { overflow-x:auto; background:var(--surface); border:1px solid var(--border);
+              border-radius:var(--radius); box-shadow:var(--shadow); }
+  .adm-table { width:100%; border-collapse:collapse; font-size:14px; }
+  .adm-table th, .adm-table td { padding:14px 16px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  .adm-table th { background:var(--background); color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+  .adm-table tr:last-child td { border-bottom:0; }
+  .adm-table a { color:var(--primary); font-weight:600; }
+  .adm-table small { color:var(--muted); }
+  .adm-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .adm-actions input[type=text], .adm-actions select {
+      padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; outline:none; background:#fff; }
+  .adm-actions input[type=text]:focus, .adm-actions select:focus { border-color:var(--primary); }
+  .adm-sm { padding:8px 14px !important; font-size:12px !important; }
+  .adm-empty { padding:40px 20px; text-align:center; color:var(--muted); }
+  @media (max-width:480px) { .adm-actions input[type=text] { width:100%; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% macro badge(text) -%}
+{%- set cls = {
+    'Lost': 'status-lost', 'Found': 'status-found',
+    'Claim Pending': 'status-pending', 'Pending': 'status-pending',
+    'Recovered': 'status-recovered', 'Approved': 'status-recovered',
+    'Closed': 'status-closed', 'Rejected': 'status-lost'
+} -%}
+<span class="status-badge {{ cls.get(text, 'status-closed') }}">{{ text }}</span>
+{%- endmacro %}
+
+<section class="container">
+
+    <div class="dashboard-header">
+        <span class="hero-tag">ADMIN PORTAL</span>
+        <h1>Admin Panel</h1>
+        <p class="text-muted">Verify claims, manage listings and monitor activity.</p>
+    </div>
+
+    <div class="adm-tabs">
+        <a href="{{ url_for('admin.admin_dashboard', tab='overview') }}" class="{{ 'active' if tab == 'overview' }}">Overview</a>
+        <a href="{{ url_for('admin.admin_dashboard', tab='claims') }}" class="{{ 'active' if tab == 'claims' }}">
+            Claims{% if stats.pending_claims %} ({{ stats.pending_claims }}){% endif %}</a>
+        <a href="{{ url_for('admin.admin_dashboard', tab='items') }}" class="{{ 'active' if tab == 'items' }}">Items</a>
+        <a href="{{ url_for('admin.admin_dashboard', tab='users') }}" class="{{ 'active' if tab == 'users' }}">Users</a>
+    </div>
+
+    {# ---------------------------------------------- OVERVIEW #}
+    {% if tab == 'overview' %}
+    <div class="stats-grid">
+        <div class="stat-card"><p>Registered Users</p><h2>{{ stats.users }}</h2></div>
+        <div class="stat-card"><p>Total Items</p><h2>{{ stats['items'] }}</h2></div>
+        <div class="stat-card"><p>Lost</p><h2>{{ stats.lost }}</h2></div>
+        <div class="stat-card"><p>Found</p><h2>{{ stats.found }}</h2></div>
+        <div class="stat-card"><p>Pending Claims</p><h2>{{ stats.pending_claims }}</h2></div>
+        <div class="stat-card"><p>Recovered</p><h2>{{ stats.recovered }}</h2></div>
+    </div>
+    {% endif %}
+
+    {# ---------------------------------------------- CLAIMS #}
+    {% if tab == 'claims' %}
+    <div class="adm-wrap">
+        {% if claims %}
+        <table class="adm-table">
+            <thead><tr>
+                <th>ID</th><th>Item</th><th>Claimant</th><th>Claim Details</th><th>Status</th><th>Action / Remark</th>
+            </tr></thead>
+            <tbody>
+            {% for c in claims %}
+                <tr>
+                    <td>#{{ c.claim_id }}</td>
+                    <td><a href="/items/{{ c.item_id }}">{{ c.item_name }}</a><br>{{ badge(c.item_status) }}</td>
+                    <td>{{ c.claimant_name }}</td>
+                    <td>{{ c.claim_description }}</td>
+                    <td>{{ badge(c.claim_status) }}</td>
+                    <td>
+                        {% if c.claim_status == 'Pending' %}
+                        <form method="post" class="adm-actions">
+                            <input type="text" name="admin_remark" placeholder="Remark (optional)">
+                            <button class="btn btn-success adm-sm"
+                                    formaction="{{ url_for('admin.approve_claim', claim_id=c.claim_id) }}">Approve</button>
+                            <button class="btn btn-danger adm-sm"
+                                    formaction="{{ url_for('admin.reject_claim', claim_id=c.claim_id) }}">Reject</button>
+                        </form>
+                        {% else %}
+                            {{ c.admin_remark or '-' }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="adm-empty">No claims submitted yet.</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {# ---------------------------------------------- ITEMS #}
+    {% if tab == 'items' %}
+    <div class="adm-wrap">
+        {% if items %}
+        <table class="adm-table">
+            <thead><tr>
+                <th>ID</th><th>Item</th><th>Type</th><th>Category</th><th>Reported By</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+            {% for i in items %}
+                <tr>
+                    <td>#{{ i.item_id }}</td>
+                    <td><a href="/items/{{ i.item_id }}">{{ i.item_name }}</a><br><small>📍 {{ i.location }}</small></td>
+                    <td>{{ i.item_type }}</td>
+                    <td>{{ i.category }}</td>
+                    <td>{{ i.reporter }}</td>
+                    <td>{{ badge(i.status) }}</td>
+                    <td>
+                        <div class="adm-actions">
+                            <form method="post" action="{{ url_for('admin.update_item_status', item_id=i.item_id) }}" class="adm-actions">
+                                <select name="status">
+                                    {% for s in statuses %}
+                                    <option value="{{ s }}" {{ 'selected' if s == i.status }}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button class="btn btn-primary adm-sm">Update</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin.delete_item', item_id=i.item_id) }}"
+                                  onsubmit="return confirm('Delete this listing and all its claims? This cannot be undone.');">
+                                <button class="btn btn-danger adm-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="adm-empty">No items reported yet.</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {# ---------------------------------------------- USERS #}
+    {% if tab == 'users' %}
+    <div class="adm-wrap">
+        <table class="adm-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Reports</th></tr></thead>
+            <tbody>
+            {% for u in users %}
+                <tr>
+                    <td>#{{ u.user_id }}</td>
+                    <td>{{ u.name }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ u.role|capitalize }}</td>
+                    <td>{{ u.report_count }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+</section>
+{% endblock %}
