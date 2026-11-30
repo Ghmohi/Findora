@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Items | Findora Admin{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+    {% set cls = {
+        'Lost': 'status-lost',
+        'Found': 'status-found',
+        'Claim Pending': 'status-pending',
+        'Recovered': 'status-recovered',
+        'Closed': 'status-closed'
+    } %}
+    <span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Administrator Control Panel</span>
+            <h1>Item Management</h1>
+            <p class="text-muted">Search all reported items, update item statuses manually, or remove duplicate/inappropriate listings.</p>
+        </div>
+    </div>
+
+    <nav class="admin-tabs" aria-label="Admin Sections">
+        <a href="{{ url_for('admin.admin_dashboard') }}">Overview</a>
+        <a href="{{ url_for('admin.claims_list') }}">Claims</a>
+        <a href="{{ url_for('admin.items_list') }}" class="active">Items</a>
+        <a href="{{ url_for('admin.users_list') }}">Users</a>
+    </nav>
+
+    <form method="GET" action="{{ url_for('admin.items_list') }}" class="filter-panel">
+        <div class="filter-grid" style="grid-template-columns: 2fr repeat(3, 1fr) auto;">
+            <div class="filter-field">
+                <label for="adm-item-q">Search Items</label>
+                <input type="text" id="adm-item-q" name="q" value="{{ filters.q }}" placeholder="Item name, description, or location...">
+            </div>
+
+            <div class="filter-field">
+                <label for="adm-item-cat">Category</label>
+                <select id="adm-item-cat" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {{ 'selected' if filters.category == cat }}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="adm-item-type">Type</label>
+                <select id="adm-item-type" name="item_type">
+                    <option value="">Lost &amp; Found</option>
+                    {% for t in item_types %}
+                        <option value="{{ t }}" {{ 'selected' if filters.item_type == t }}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="adm-item-status">Status</label>
+                <select id="adm-item-status" name="status">
+                    <option value="">All Statuses</option>
+                    {% for s in statuses %}
+                        <option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                <a href="{{ url_for('admin.items_list') }}" class="btn btn-secondary btn-sm">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-card">
+        {% if items %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Item Details</th>
+                        <th>Type &amp; Category</th>
+                        <th>Reporter</th>
+                        <th>Current Status</th>
+                        <th>Update Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in items %}
+                        <tr>
+                            <td>#{{ i.id }}</td>
+                            <td>
+                                <a href="{{ url_for('items.item_detail', item_id=i.id) }}" style="color: var(--primary); font-weight: 700;">
+                                    {{ i.item_name }}
+                                </a>
+                                <div class="text-small text-muted">Location: {{ i.location }} &middot; Date: {{ i.item_date }}</div>
+                                <div class="text-small text-muted">Claims: {{ i.claim_count }}</div>
+                            </td>
+                            <td>
+                                <span class="type-badge">{{ i.item_type }}</span>
+                                <div class="text-small text-muted" style="margin-top: 6px;">{{ i.category }}</div>
+                            </td>
+                            <td>
+                                <strong>{{ i.reporter_name }}</strong>
+                                <div class="text-small text-muted">{{ i.reporter_email }}</div>
+                            </td>
+                            <td>{{ status_badge(i.status) }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin.update_item_status', item_id=i.id) }}" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="status" aria-label="Status for {{ i.item_name }}">
+                                        {% for s in statuses %}
+                                            <option value="{{ s }}" {{ 'selected' if s == i.status }}>{{ s }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                                </form>
+                            </td>
+                            <td>
+                                <div class="inline-form">
+                                    <a href="{{ url_for('items.item_detail', item_id=i.id) }}" class="btn btn-outline btn-sm">View</a>
+                                    <form method="POST"
+                                          action="{{ url_for('admin.delete_item', item_id=i.id) }}"
+                                          data-confirm="Permanently delete '{{ i.item_name }}' and all associated claims? This cannot be undone.">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state" style="border: 0;">
+                <div class="empty-icon">&#128230;</div>
+                <h3>No matching items</h3>
+                <p style="margin-bottom: 0;">No reported items match your search or filter criteria.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

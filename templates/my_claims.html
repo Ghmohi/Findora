@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}My Claims | Findora{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+    {% set cls = {
+        'Pending': 'status-pending',
+        'Approved': 'status-approved',
+        'Rejected': 'status-rejected',
+        'Lost': 'status-lost',
+        'Found': 'status-found',
+        'Claim Pending': 'status-pending',
+        'Recovered': 'status-recovered',
+        'Closed': 'status-closed'
+    } %}
+    <span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Claim Tracker</span>
+            <h1>My Claims</h1>
+            <p class="text-muted">Track the verification status and administrator remarks for your ownership claims.</p>
+        </div>
+        <a href="{{ url_for('items.browse_items', item_type='Found') }}" class="btn btn-primary">Browse Found Items</a>
+    </div>
+
+    <form method="GET" action="{{ url_for('claims.my_claims') }}" class="filter-panel">
+        <div class="filter-grid-compact">
+            <div class="filter-field" style="min-width: 200px;">
+                <label for="claim-status-filter">Claim Status</label>
+                <select id="claim-status-filter" name="status">
+                    <option value="">All Claim Statuses</option>
+                    {% for s in statuses %}
+                        <option value="{{ s }}" {{ 'selected' if selected_status == s }}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                <a href="{{ url_for('claims.my_claims') }}" class="btn btn-secondary btn-sm">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    {% if claims %}
+        <div class="claims-list">
+            {% for claim in claims %}
+                <article class="claim-card">
+                    <div style="flex: 1; min-width: 260px;">
+                        <div class="badge-row">
+                            {{ status_badge(claim.status) }}
+                            <span class="text-small text-muted">Claim #{{ claim.id }} &middot; Item Status: {{ claim.item_status }}</span>
+                        </div>
+                        <h3>
+                            <a href="{{ url_for('items.item_detail', item_id=claim.item_id) }}" style="color: var(--primary);">
+                                {{ claim.item_name }}
+                            </a>
+                        </h3>
+                        <p class="text-small text-muted" style="margin-bottom: 10px;">
+                            Category: {{ claim.category }} &middot; Found at {{ claim.location }} &middot; Submitted {{ claim.created_at }}
+                        </p>
+                        <p class="text-small"><strong>Ownership Explanation:</strong> {{ claim.description }}</p>
+                        <p class="text-small" style="margin-top: 4px;"><strong>Identifying Details:</strong> {{ claim.identifying_details }}</p>
+                        {% if claim.verification_info %}
+                            <p class="text-small" style="margin-top: 4px;"><strong>Verification Info:</strong> {{ claim.verification_info }}</p>
+                        {% endif %}
+
+                        {% if claim.admin_remarks %}
+                            <div class="claim-remark-box">
+                                <strong>Administrator Remarks{% if claim.reviewer_name %} ({{ claim.reviewer_name }}){% endif %}:</strong>
+                                {{ claim.admin_remarks }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="header-actions">
+                        <a href="{{ url_for('items.item_detail', item_id=claim.item_id) }}" class="btn btn-outline btn-sm">View Item</a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">&#129309;</div>
+            <h3>No claims found</h3>
+            <p>You haven't submitted any ownership claims matching this filter.</p>
+            <a href="{{ url_for('items.browse_items', item_type='Found') }}" class="btn btn-primary">Explore Found Items</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

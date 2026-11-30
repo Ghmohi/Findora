@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users | Findora Admin{% endblock %}
+
+{% block content %}
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Administrator Control Panel</span>
+            <h1>User Management</h1>
+            <p class="text-muted">Search registered users, inspect roles and activity, and manage student accounts safely.</p>
+        </div>
+    </div>
+
+    <nav class="admin-tabs" aria-label="Admin Sections">
+        <a href="{{ url_for('admin.admin_dashboard') }}">Overview</a>
+        <a href="{{ url_for('admin.claims_list') }}">Claims</a>
+        <a href="{{ url_for('admin.items_list') }}">Items</a>
+        <a href="{{ url_for('admin.users_list') }}" class="active">Users</a>
+    </nav>
+
+    <form method="GET" action="{{ url_for('admin.users_list') }}" class="filter-panel">
+        <div class="filter-grid-compact">
+            <div class="filter-field" style="flex: 1; min-width: 240px;">
+                <label for="adm-user-q">Search by Name or Email</label>
+                <input type="text" id="adm-user-q" name="q" value="{{ q }}" placeholder="Enter student or admin name or email...">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                <a href="{{ url_for('admin.users_list') }}" class="btn btn-secondary btn-sm">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-card">
+        {% if users %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Academic Info</th>
+                        <th>Registered</th>
+                        <th>Activity</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <td>#{{ u.id }}</td>
+                            <td>
+                                <strong>{{ u.name }}</strong>
+                                {% if u.id == current_admin_id %}
+                                    <span class="type-badge" style="margin-left: 6px;">You</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                <span class="status-badge {{ 'status-recovered' if u.role == 'admin' else 'status-found' }}">
+                                    {{ u.role|capitalize }}
+                                </span>
+                            </td>
+                            <td class="text-small text-muted">
+                                {% if u.student_id or u.department %}
+                                    {{ u.student_id or '-' }} &middot; {{ u.department or '-' }}
+                                {% else %}
+                                    Not provided
+                                {% endif %}
+                            </td>
+                            <td>{{ u.created_at[:10] if u.created_at else 'N/A' }}</td>
+                            <td class="text-small">
+                                {{ u.report_count }} reports &middot; {{ u.claim_count }} claims
+                            </td>
+                            <td>
+                                {% if u.role != 'admin' and u.id != current_admin_id %}
+                                    <form method="POST"
+                                          action="{{ url_for('admin.delete_user', user_id=u.id) }}"
+                                          data-confirm="Delete student account '{{ u.name }}' and all of their reports and claims? This cannot be undone.">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete Student</button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-small text-muted">Protected</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state" style="border: 0;">
+                <div class="empty-icon">&#128101;</div>
+                <h3>No matching users</h3>
+                <p style="margin-bottom: 0;">No registered accounts match your search query.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

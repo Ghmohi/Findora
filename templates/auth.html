@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Findora | {{ 'Create Account' if mode == 'register' else 'Login' }}{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <div class="logo-icon">F</div>
+            <h1>Findora</h1>
+            <p class="text-muted text-small">College Lost &amp; Found Management Platform</p>
+        </div>
+
+        <div class="auth-tabs">
+            <a href="{{ url_for('auth.login') }}" class="{{ 'active' if mode != 'register' }}">Login</a>
+            <a href="{{ url_for('auth.register') }}" class="{{ 'active' if mode == 'register' }}">Register</a>
+        </div>
+
+        {% if mode == "register" %}
+            <form method="POST" action="{{ url_for('auth.register') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="reg-name">Full Name</label>
+                    <input type="text" id="reg-name" name="name" placeholder="Enter your full name" maxlength="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="reg-email">College Email</label>
+                    <input type="email" id="reg-email" name="email" placeholder="student@college.edu" maxlength="120" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" name="password" placeholder="Minimum 6 characters" minlength="6" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="reg-confirm">Confirm Password</label>
+                    <input type="password" id="reg-confirm" name="confirm_password" placeholder="Re-enter your password" minlength="6" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Create Student Account</button>
+            </form>
+        {% else %}
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="login-email">Email Address</label>
+                    <input type="email" id="login-email" name="email" placeholder="Enter your registered email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" name="password" placeholder="Enter your password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Login to Findora</button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

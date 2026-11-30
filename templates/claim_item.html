@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Claim Item | Findora{% endblock %}
+
+{% block content %}
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Ownership Verification</span>
+            <h1>Submit Claim for {{ item.item_name }}</h1>
+            <p class="text-muted">Provide accurate details proving this found item belongs to you.</p>
+        </div>
+        <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-secondary">&larr; Back to Item</a>
+    </div>
+
+    <div class="detail-grid">
+        <div class="card">
+            <h2 style="margin-bottom: 12px;">Item Being Claimed</h2>
+            <div class="item-card-media" style="border-radius: 10px; margin-bottom: 16px;">
+                {% if item.image %}
+                    <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.item_name }}">
+                {% else %}
+                    <div class="item-placeholder">
+                        <span>&#128230;</span>
+                        No Image Provided
+                    </div>
+                {% endif %}
+            </div>
+            <h3>{{ item.item_name }}</h3>
+            <div class="item-meta" style="margin-top: 8px;">
+                <span>Category: {{ item.category }}</span>
+                <span>Found Location: {{ item.location }}</span>
+                <span>Date Found: {{ item.item_date }}</span>
+                <span>Reported By: {{ item.reporter_name }}</span>
+            </div>
+            <p class="text-small text-muted">{{ item.description }}</p>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 16px;">Ownership Claim Form</h2>
+            <form method="POST" action="{{ url_for('claims.claim_item', item_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="claimDescription">Explanation of Ownership *</label>
+                    <textarea id="claimDescription" name="description" minlength="15" maxlength="2000" placeholder="Explain when and where you lost this item and how you recognize it as yours..." required>{{ form_data.get('description', '') }}</textarea>
+                    <p id="claimCharCount" class="form-hint">0 / 15 minimum characters</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="identifying_details">Identifying Details *</label>
+                    <textarea id="identifying_details" name="identifying_details" minlength="3" maxlength="1000" placeholder="Mention unique marks, serial numbers, wallpaper, contents inside, engraving, or specific damage..." required>{{ form_data.get('identifying_details', '') }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="verification_info">Additional Verification Information (Optional)</label>
+                    <textarea id="verification_info" name="verification_info" maxlength="1000" placeholder="Any receipt details, student ID inside, or phone number / preferred pickup availability...">{{ form_data.get('verification_info', '') }}</textarea>
+                </div>
+
+                <div class="header-actions">
+                    <button type="submit" class="btn btn-primary">Submit Claim</button>
+                    <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

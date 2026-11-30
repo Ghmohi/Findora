@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Claims | Findora Admin{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+    {% set cls = {
+        'Lost': 'status-lost',
+        'Found': 'status-found',
+        'Claim Pending': 'status-pending',
+        'Recovered': 'status-recovered',
+        'Closed': 'status-closed',
+        'Pending': 'status-pending',
+        'Approved': 'status-approved',
+        'Rejected': 'status-rejected'
+    } %}
+    <span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Administrator Control Panel</span>
+            <h1>Claim Management</h1>
+            <p class="text-muted">Verify ownership explanations, add administrator remarks, and approve or reject claims.</p>
+        </div>
+    </div>
+
+    <nav class="admin-tabs" aria-label="Admin Sections">
+        <a href="{{ url_for('admin.admin_dashboard') }}">Overview</a>
+        <a href="{{ url_for('admin.claims_list') }}" class="active">Claims ({{ counts.pending_count or 0 }} Pending)</a>
+        <a href="{{ url_for('admin.items_list') }}">Items</a>
+        <a href="{{ url_for('admin.users_list') }}">Users</a>
+    </nav>
+
+    <form method="GET" action="{{ url_for('admin.claims_list') }}" class="filter-panel">
+        <div class="filter-grid-compact">
+            <div class="filter-field" style="min-width: 220px;">
+                <label for="admin-claim-status">Filter by Claim Status</label>
+                <select id="admin-claim-status" name="status">
+                    <option value="">All Claims ({{ counts.all_count or 0 }})</option>
+                    <option value="Pending" {{ 'selected' if selected_status == 'Pending' }}>Pending ({{ counts.pending_count or 0 }})</option>
+                    <option value="Approved" {{ 'selected' if selected_status == 'Approved' }}>Approved ({{ counts.approved_count or 0 }})</option>
+                    <option value="Rejected" {{ 'selected' if selected_status == 'Rejected' }}>Rejected ({{ counts.rejected_count or 0 }})</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
+                <a href="{{ url_for('admin.claims_list') }}" class="btn btn-secondary btn-sm">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-card">
+        {% if claims %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Claim</th>
+                        <th>Item</th>
+                        <th>Claimant</th>
+                        <th>Ownership Verification</th>
+                        <th>Status &amp; Date</th>
+                        <th>Decision / Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in claims %}
+                        <tr>
+                            <td>#{{ c.id }}</td>
+                            <td>
+                                <a href="{{ url_for('items.item_detail', item_id=c.item_id) }}" style="color: var(--primary); font-weight: 700;">
+                                    {{ c.item_name }}
+                                </a>
+                                <div class="text-small text-muted">{{ c.category }} &middot; {{ c.location }}</div>
+                                <div style="margin-top: 6px;">{{ status_badge(c.item_status) }}</div>
+                            </td>
+                            <td>
+                                <strong>{{ c.claimant_name }}</strong>
+                                <div class="text-small text-muted">{{ c.claimant_email }}</div>
+                            </td>
+                            <td style="min-width: 260px;">
+                                <p><strong>Explanation:</strong> {{ c.description }}</p>
+                                <p class="text-small" style="margin-top: 4px;"><strong>Identifying Details:</strong> {{ c.identifying_details }}</p>
+                                {% if c.verification_info %}
+                                    <p class="text-small text-muted" style="margin-top: 4px;"><strong>Additional Info:</strong> {{ c.verification_info }}</p>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ status_badge(c.status) }}
+                                <div class="text-small text-muted" style="margin-top: 6px;">
+                                    Submitted: {{ c.created_at[:10] }}
+                                </div>
+                            </td>
+                            <td style="min-width: 260px;">
+                                {% if c.status == 'Pending' %}
+                                    <form method="POST" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="text" name="admin_remarks" placeholder="Administrator remarks (optional)" maxlength="500" style="width: 100%;">
+                                        <button type="submit"
+                                                formaction="{{ url_for('admin.approve_claim', claim_id=c.id) }}"
+                                                class="btn btn-success btn-sm">
+                                            Approve
+                                        </button>
+                                        <button type="submit"
+                                                formaction="{{ url_for('admin.reject_claim', claim_id=c.id) }}"
+                                                class="btn btn-danger btn-sm">
+                                            Reject
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <p class="text-small">{{ c.admin_remarks or 'No remarks recorded.' }}</p>
+                                    {% if c.reviewer_name %}
+                                        <p class="text-small text-muted" style="margin-top: 4px;">Reviewed by {{ c.reviewer_name }}</p>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state" style="border: 0;">
+                <div class="empty-icon">&#129309;</div>
+                <h3>No claims found</h3>
+                <p style="margin-bottom: 0;">No ownership claims match the current filter.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

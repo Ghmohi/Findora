@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}My Reports | Findora{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+    {% set cls = {
+        'Lost': 'status-lost',
+        'Found': 'status-found',
+        'Claim Pending': 'status-pending',
+        'Recovered': 'status-recovered',
+        'Closed': 'status-closed'
+    } %}
+    <span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Student Activity</span>
+            <h1>My Reports</h1>
+            <p class="text-muted">View, edit, or manage the lost and found items you have reported.</p>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('items.report_item', type='lost') }}" class="btn btn-primary">+ Report Lost Item</a>
+            <a href="{{ url_for('items.report_item', type='found') }}" class="btn btn-outline">+ Report Found Item</a>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('items.my_reports') }}" class="filter-panel">
+        <div class="filter-grid-compact">
+            <div class="filter-field" style="min-width: 180px;">
+                <label for="my-type">Type</label>
+                <select id="my-type" name="item_type">
+                    <option value="">All Types</option>
+                    {% for t in item_types %}
+                        <option value="{{ t }}" {{ 'selected' if filters.item_type == t }}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field" style="min-width: 180px;">
+                <label for="my-status">Status</label>
+                <select id="my-status" name="status">
+                    <option value="">All Statuses</option>
+                    {% for s in statuses %}
+                        <option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                <a href="{{ url_for('items.my_reports') }}" class="btn btn-secondary btn-sm">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    {% if reports %}
+        <div class="items-grid">
+            {% for item in reports %}
+                <article class="item-card">
+                    <div class="item-card-media">
+                        {% if item.image %}
+                            <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.item_name }}">
+                        {% else %}
+                            <div class="item-placeholder">
+                                <span>&#128230;</span>
+                                No Image Provided
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="item-card-body">
+                        <div class="badge-row">
+                            <span class="type-badge">{{ item.item_type }}</span>
+                            {{ status_badge(item.status) }}
+                        </div>
+                        <h3>{{ item.item_name }}</h3>
+                        <div class="item-meta">
+                            <span>Category: {{ item.category }}</span>
+                            <span>Location: {{ item.location }}</span>
+                            <span>Date: {{ item.item_date }}</span>
+                            <span>Claims received: {{ item.claim_count }}</span>
+                        </div>
+                        <div class="item-card-footer">
+                            <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-outline btn-sm">View Details</a>
+                            {% if item.status in ('Lost', 'Found') and item.claim_count == 0 %}
+                                <a href="{{ url_for('items.edit_item', item_id=item.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                <form method="POST" action="{{ url_for('items.delete_item', item_id=item.id) }}" data-confirm="Delete '{{ item.item_name }}'? This action cannot be undone.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">&#128203;</div>
+            <h3>No matching reports</h3>
+            <p>You haven't reported any items matching the selected filters.</p>
+            <a href="{{ url_for('items.report_item') }}" class="btn btn-primary">Report an Item</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Overview | Findora{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+{% set cls = {
+'Lost': 'status-lost',
+'Found': 'status-found',
+'Claim Pending': 'status-pending',
+'Recovered': 'status-recovered',
+'Closed': 'status-closed',
+'Pending': 'status-pending',
+'Approved': 'status-approved',
+'Rejected': 'status-rejected'
+} %}
+<span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Administrator Control Panel</span>
+            <h1>Welcome, {{ name }}</h1>
+            <p class="text-muted">Monitor platform metrics, verify ownership claims, moderate listings, and manage
+                student accounts.</p>
+        </div>
+    </div>
+
+    <nav class="admin-tabs" aria-label="Admin Sections">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="active">Overview</a>
+        <a href="{{ url_for('admin.claims_list') }}">Claims ({{ stats.pending_claims }} Pending)</a>
+        <a href="{{ url_for('admin.items_list') }}">Items ({{ stats.total_items }})</a>
+        <a href="{{ url_for('admin.users_list') }}">Users ({{ stats.total_users }})</a>
+    </nav>
+
+    <div class="stats-grid stats-grid-3">
+        <div class="stat-card">
+            <p class="stat-label">Total Users</p>
+            <p class="stat-value">{{ stats.total_users }}</p>
+            <p class="stat-sub">All registered accounts</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Total Students</p>
+            <p class="stat-value">{{ stats.total_students }}</p>
+            <p class="stat-sub">Student role accounts</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Total Administrators</p>
+            <p class="stat-value">{{ stats.total_admins }}</p>
+            <p class="stat-sub">Admin role accounts</p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Total Reported Items</p>
+            <p class="stat-value">{{ stats.total_items }}</p>
+            <p class="stat-sub">{{ stats.total_recovered }} recovered overall</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Total Lost Items</p>
+            <p class="stat-value">{{ stats.total_lost }}</p>
+            <p class="stat-sub">Reported as lost</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Total Found Items</p>
+            <p class="stat-value">{{ stats.total_found }}</p>
+            <p class="stat-sub">Reported as found</p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Pending Claims</p>
+            <p class="stat-value">{{ stats.pending_claims }}</p>
+            <p class="stat-sub">Awaiting verification</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Approved Claims</p>
+            <p class="stat-value">{{ stats.approved_claims }}</p>
+            <p class="stat-sub">Verified &amp; reunited</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Rejected Claims</p>
+            <p class="stat-value">{{ stats.rejected_claims }}</p>
+            <p class="stat-sub">Declined or superseded</p>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2>Pending Claims Queue</h2>
+                <p class="text-muted text-small">Latest ownership claims awaiting administrator review.</p>
+            </div>
+            <a href="{{ url_for('admin.claims_list', status='Pending') }}" class="btn btn-outline btn-sm">Review All
+                Claims</a>
+        </div>
+
+        <div class="table-card">
+            {% if recent_pending_claims %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Claim</th>
+                        <th>Item</th>
+                        <th>Claimant</th>
+                        <th>Explanation</th>
+                        <th>Submitted</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in recent_pending_claims %}
+                    <tr>
+                        <td>#{{ c.id }}</td>
+                        <td>
+                            <a href="{{ url_for('items.item_detail', item_id=c.item_id) }}"
+                                style="color: var(--primary); font-weight: 700;">
+                                {{ c.item_name }}
+                            </a>
+                            <br><small class="text-muted">{{ c.location }}</small>
+                        </td>
+                        <td>{{ c.claimant_name }}<br><small class="text-muted">{{ c.claimant_email }}</small></td>
+                        <td>{{ c.description[:90] }}{% if c.description|length > 90 %}...{% endif %}</td>
+                        <td>{{ c.created_at[:10] }}</td>
+                        <td><a href="{{ url_for('admin.claims_list', status='Pending') }}"
+                                class="btn btn-primary btn-sm">Review</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state" style="border: 0;">
+                <h3>No pending claims</h3>
+                <p style="margin-bottom: 0;">All submitted ownership claims have been reviewed.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2>Recent Reported Items</h2>
+                <p class="text-muted text-small">Newest lost and found submissions across campus.</p>
+            </div>
+            <a href="{{ url_for('admin.items_list') }}" class="btn btn-outline btn-sm">Manage All Items</a>
+        </div>
+
+        <div class="table-card">
+            {% if recent_items %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Item</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Reporter</th>
+                        <th>Status</th>
+                        <th>Reported</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in recent_items %}
+                    <tr>
+                        <td>#{{ i.id }}</td>
+                        <td>
+                            <a href="{{ url_for('items.item_detail', item_id=i.id) }}"
+                                style="color: var(--primary); font-weight: 700;">
+                                {{ i.item_name }}
+                            </a>
+                            <br><small class="text-muted">{{ i.location }}</small>
+                        </td>
+                        <td>{{ i.item_type }}</td>
+                        <td>{{ i.category }}</td>
+                        <td>{{ i.reporter_name }}</td>
+                        <td>{{ status_badge(i.status) }}</td>
+                        <td>{{ i.created_at[:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state" style="border: 0;">
+                <h3>No items reported yet</h3>
+                <p style="margin-bottom: 0;">Reported items will appear here as students submit them.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</section>
+{% endblock %}
