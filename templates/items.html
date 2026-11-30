@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Items | Findora{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+    {% set cls = {
+        'Lost': 'status-lost',
+        'Found': 'status-found',
+        'Claim Pending': 'status-pending',
+        'Recovered': 'status-recovered',
+        'Closed': 'status-closed'
+    } %}
+    <span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Campus Directory</span>
+            <h1>Browse Lost &amp; Found Items</h1>
+            <p class="text-muted">Search across reported belongings using keywords, category, location, status, and date order.</p>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('items.report_item', type='lost') }}" class="btn btn-primary">+ Report Lost Item</a>
+            <a href="{{ url_for('items.report_item', type='found') }}" class="btn btn-outline">+ Report Found Item</a>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('items.browse_items') }}" class="filter-panel">
+        <div class="filter-grid">
+            <div class="filter-field">
+                <label for="filter-q">Search Name or Description</label>
+                <input type="text" id="filter-q" name="q" value="{{ filters.q }}" placeholder="e.g., Blue backpack, calculator, keys...">
+            </div>
+
+            <div class="filter-field">
+                <label for="filter-category">Category</label>
+                <select id="filter-category" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {{ 'selected' if filters.category == cat }}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="filter-type">Item Type</label>
+                <select id="filter-type" name="item_type">
+                    <option value="">Lost &amp; Found</option>
+                    {% for t in item_types %}
+                        <option value="{{ t }}" {{ 'selected' if filters.item_type == t }}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="filter-location">Location</label>
+                <input type="text" id="filter-location" name="location" list="locationOptions" value="{{ filters.location }}" placeholder="Any campus location">
+                <datalist id="locationOptions">
+                    {% for loc in locations %}
+                        <option value="{{ loc }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+
+            <div class="filter-field">
+                <label for="filter-status">Status</label>
+                <select id="filter-status" name="status">
+                    <option value="">All Statuses</option>
+                    {% for s in statuses %}
+                        <option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="filter-sort">Sort Order</label>
+                <select id="filter-sort" name="sort">
+                    <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest First</option>
+                    <option value="oldest" {{ 'selected' if filters.sort == 'oldest' }}>Oldest First</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-actions" style="margin-top: 14px; justify-content: flex-end;">
+            <a href="{{ url_for('items.browse_items') }}" class="btn btn-secondary btn-sm">Clear Filters</a>
+            <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+        </div>
+    </form>
+
+    <div class="section-header">
+        <h2>Listings ({{ items|length }})</h2>
+        <p class="text-muted text-small">Showing matching items ordered {{ 'oldest first' if filters.sort == 'oldest' else 'newest first' }}.</p>
+    </div>
+
+    {% if items %}
+        <div class="items-grid">
+            {% for item in items %}
+                <article class="item-card">
+                    <div class="item-card-media">
+                        {% if item.image %}
+                            <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.item_name }}">
+                        {% else %}
+                            <div class="item-placeholder">
+                                <span>&#128230;</span>
+                                No Image Provided
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="item-card-body">
+                        <div class="badge-row">
+                            <span class="type-badge">{{ item.item_type }}</span>
+                            {{ status_badge(item.status) }}
+                        </div>
+                        <h3>{{ item.item_name }}</h3>
+                        <div class="item-meta">
+                            <span>Category: {{ item.category }}</span>
+                            <span>Location: {{ item.location }}</span>
+                            <span>Date: {{ item.item_date }}</span>
+                        </div>
+                        <div class="item-card-footer">
+                            <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-outline btn-sm">View Details &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">&#128269;</div>
+            <h3>No matching items found</h3>
+            <p>Try adjusting your search keywords or clearing your active filters.</p>
+            <a href="{{ url_for('items.browse_items') }}" class="btn btn-primary">Clear Filters</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

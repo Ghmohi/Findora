@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Report' if mode == 'edit' else 'Report an Item' }} | Findora{% endblock %}
+
+{% block content %}
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">{{ 'Update Listing' if mode == 'edit' else 'New Report' }}</span>
+            <h1>{{ 'Edit Item Report' if mode == 'edit' else 'Report a Lost or Found Item' }}</h1>
+            <p class="text-muted">Provide accurate details so campus members and administrators can verify matches quickly.</p>
+        </div>
+        <a href="{{ url_for('items.item_detail', item_id=item.id) if mode == 'edit' else url_for('items.browse_items') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+
+    <div class="form-card">
+        <form method="POST"
+              action="{{ url_for('items.edit_item', item_id=item.id) if mode == 'edit' else url_for('items.report_item') }}"
+              enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="item_type">Report Type *</label>
+                    <select id="item_type" name="item_type" required>
+                        {% for t in item_types %}
+                            <option value="{{ t }}" {{ 'selected' if form_data.get('item_type') == t }}>{{ t }} Item</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category *</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select a category</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat }}" {{ 'selected' if form_data.get('category') == cat }}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="item_name">Item Name *</label>
+                <input type="text" id="item_name" name="item_name" value="{{ form_data.get('item_name', '') }}" placeholder="e.g., Black Dell Laptop Charger, Blue Hydro Flask" maxlength="120" required>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="location">Location *</label>
+                    <input type="text" id="location" name="location" value="{{ form_data.get('location', '') }}" placeholder="e.g., Central Library 2nd Floor, CS Block Room 204" maxlength="120" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="item_date">Date Lost / Found *</label>
+                    <input type="date" id="item_date" name="item_date" value="{{ form_data.get('item_date', '') }}" max="{{ today }}" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description *</label>
+                <textarea id="description" name="description" minlength="10" maxlength="2000" placeholder="Describe color, brand, size, stickers, or any helpful details..." required>{{ form_data.get('description', '') }}</textarea>
+                <p class="form-hint">Minimum 10 characters. Avoid sharing secret verification details if reporting a found item.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="itemImageInput">Item Photo (Optional)</label>
+                <input type="file" id="itemImageInput" name="image" accept=".png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp">
+                <p class="form-hint">Allowed formats: PNG, JPG, JPEG, GIF, WEBP. Maximum file size: 5 MB.</p>
+                <p id="imageErrorText" class="form-hint" style="color: var(--danger); font-weight: 600;"></p>
+
+                <div id="imagePreviewBox" class="image-preview-box" style="display: none;">
+                    <img id="imagePreviewImg" src="#" alt="Preview">
+                </div>
+
+                {% if mode == 'edit' and item.image %}
+                    <div style="margin-top: 12px;">
+                        <p class="text-small text-muted" style="margin-bottom: 6px;">Current uploaded image:</p>
+                        <div class="image-preview-box">
+                            <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.item_name }}">
+                        </div>
+                        <label style="display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; cursor: pointer;">
+                            <input type="checkbox" name="remove_image" value="1" style="width: auto;">
+                            Remove current image
+                        </label>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="header-actions" style="margin-top: 24px;">
+                <button type="submit" class="btn btn-primary">{{ 'Save Changes' if mode == 'edit' else 'Submit Item Report' }}</button>
+                <a href="{{ url_for('items.item_detail', item_id=item.id) if mode == 'edit' else url_for('items.dashboard') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

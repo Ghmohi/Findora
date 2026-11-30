@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.item_name }} | Findora{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+    {% set cls = {
+        'Lost': 'status-lost',
+        'Found': 'status-found',
+        'Claim Pending': 'status-pending',
+        'Recovered': 'status-recovered',
+        'Closed': 'status-closed',
+        'Pending': 'status-pending',
+        'Approved': 'status-approved',
+        'Rejected': 'status-rejected'
+    } %}
+    <span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Item Details</span>
+            <h1>{{ item.item_name }}</h1>
+            <p class="text-muted">Reported by {{ item.reporter_name }} on {{ item.created_at[:10] }}</p>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('items.browse_items') }}" class="btn btn-secondary">&larr; Back to Browse</a>
+            {% if is_admin %}
+                <a href="{{ url_for('admin.items_list') }}" class="btn btn-outline">Manage in Admin</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-media">
+            {% if item.image %}
+                <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.item_name }}">
+            {% else %}
+                <div class="item-placeholder" style="padding: 60px 24px;">
+                    <span>&#128230;</span>
+                    No photo uploaded for this item
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="badge-row">
+                <span class="type-badge">{{ item.item_type }}</span>
+                {{ status_badge(item.status) }}
+            </div>
+
+            <h2 style="margin-bottom: 10px;">Description</h2>
+            <p style="white-space: pre-line;">{{ item.description }}</p>
+
+            <div class="detail-specs">
+                <div>
+                    <p class="spec-label">Category</p>
+                    <p class="spec-value">{{ item.category }}</p>
+                </div>
+                <div>
+                    <p class="spec-label">Location</p>
+                    <p class="spec-value">{{ item.location }}</p>
+                </div>
+                <div>
+                    <p class="spec-label">Date {{ item.item_type }}</p>
+                    <p class="spec-value">{{ item.item_date }}</p>
+                </div>
+                <div>
+                    <p class="spec-label">Reported By</p>
+                    <p class="spec-value">{{ item.reporter_name }}</p>
+                </div>
+                <div>
+                    <p class="spec-label">Created At</p>
+                    <p class="spec-value">{{ item.created_at }}</p>
+                </div>
+                <div>
+                    <p class="spec-label">Last Updated</p>
+                    <p class="spec-value">{{ item.updated_at }}</p>
+                </div>
+            </div>
+
+            {% if can_edit_or_delete %}
+                <div class="header-actions" style="margin-top: 16px;">
+                    <a href="{{ url_for('items.edit_item', item_id=item.id) }}" class="btn btn-primary">Edit Report</a>
+                    <form method="POST" action="{{ url_for('items.delete_item', item_id=item.id) }}" data-confirm="Are you sure you want to permanently delete this report?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger">Delete Report</button>
+                    </form>
+                </div>
+            {% elif is_owner %}
+                <div class="claim-remark-box">
+                    You reported this item.
+                    {% if claim_count > 0 %}
+                        This report currently has {{ claim_count }} claim(s) and cannot be edited or deleted directly.
+                    {% elif item.status not in ('Lost', 'Found') %}
+                        Status is currently <strong>{{ item.status }}</strong>, so editing and deletion are locked.
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {% if can_claim %}
+                <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border);">
+                    <h3 style="margin-bottom: 6px;">Is this your item?</h3>
+                    <p class="text-muted text-small" style="margin-bottom: 14px;">
+                        Submit an ownership claim with identifying details so an administrator can verify and reunite it with you.
+                    </p>
+                    <a href="{{ url_for('claims.claim_item', item_id=item.id) }}" class="btn btn-primary">Submit Ownership Claim</a>
+                </div>
+            {% elif existing_claim %}
+                <div class="claim-remark-box" style="margin-top: 20px;">
+                    <div class="badge-row" style="margin-bottom: 6px;">
+                        <strong>Your Claim Status:</strong>
+                        {{ status_badge(existing_claim.status) }}
+                    </div>
+                    <p><strong>Submitted Explanation:</strong> {{ existing_claim.description }}</p>
+                    {% if existing_claim.admin_remarks %}
+                        <p style="margin-top: 6px;"><strong>Administrator Remarks:</strong> {{ existing_claim.admin_remarks }}</p>
+                    {% endif %}
+                    <p style="margin-top: 8px;">
+                        <a href="{{ url_for('claims.my_claims') }}" style="color: var(--primary); font-weight: 700;">View in My Claims &rarr;</a>
+                    </p>
+                </div>
+            {% elif not is_owner and item.item_type == 'Found' and item.status in ('Recovered', 'Closed') %}
+                <div class="claim-remark-box" style="margin-top: 20px;">
+                    This item is marked <strong>{{ item.status }}</strong> and is no longer accepting claims.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

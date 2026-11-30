@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Findora | College Lost &amp; Found{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="logo">
+                <span class="logo-icon">F</span>
+                <span>Findora</span>
+            </a>
+
+            <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-label="Toggle navigation">
+                &#9776;
+            </button>
+
+            <div class="nav-menu" id="navMenu">
+                {% if session.get('user_id') %}
+                    {% if session.get('role') == 'admin' %}
+                        <nav class="nav-links" aria-label="Admin Navigation">
+                            <a href="{{ url_for('admin.admin_dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.admin_dashboard' }}">Overview</a>
+                            <a href="{{ url_for('admin.claims_list') }}" class="{{ 'active' if request.endpoint == 'admin.claims_list' }}">Claims</a>
+                            <a href="{{ url_for('admin.items_list') }}" class="{{ 'active' if request.endpoint == 'admin.items_list' }}">Items</a>
+                            <a href="{{ url_for('admin.users_list') }}" class="{{ 'active' if request.endpoint == 'admin.users_list' }}">Users</a>
+                            <a href="{{ url_for('items.browse_items') }}" class="{{ 'active' if request.endpoint == 'items.browse_items' }}">Browse Items</a>
+                            <a href="{{ url_for('auth.profile') }}" class="{{ 'active' if request.endpoint == 'auth.profile' }}">Profile</a>
+                        </nav>
+                    {% else %}
+                        <nav class="nav-links" aria-label="Student Navigation">
+                            <a href="{{ url_for('items.dashboard') }}" class="{{ 'active' if request.endpoint == 'items.dashboard' }}">Dashboard</a>
+                            <a href="{{ url_for('items.browse_items') }}" class="{{ 'active' if request.endpoint == 'items.browse_items' }}">Browse Items</a>
+                            <a href="{{ url_for('items.report_item', type='lost') }}" class="{{ 'active' if request.endpoint == 'items.report_item' and request.args.get('type', 'lost')|lower == 'lost' }}">Report Lost Item</a>
+                            <a href="{{ url_for('items.report_item', type='found') }}" class="{{ 'active' if request.endpoint == 'items.report_item' and request.args.get('type', '')|lower == 'found' }}">Report Found Item</a>
+                            <a href="{{ url_for('items.my_reports') }}" class="{{ 'active' if request.endpoint == 'items.my_reports' }}">My Reports</a>
+                            <a href="{{ url_for('claims.my_claims') }}" class="{{ 'active' if request.endpoint == 'claims.my_claims' }}">My Claims</a>
+                            <a href="{{ url_for('auth.profile') }}" class="{{ 'active' if request.endpoint == 'auth.profile' }}">Profile</a>
+                        </nav>
+                    {% endif %}
+
+                    <div class="nav-actions">
+                        <span class="nav-user-pill">
+                            <span>{{ session.get('name') }}</span>
+                            <span class="role-pill">{{ session.get('role') }}</span>
+                        </span>
+                        <form action="{{ url_for('auth.logout') }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <nav class="nav-links" aria-label="Public Navigation">
+                        <a href="{{ url_for('auth.login') }}" class="{{ 'active' if request.endpoint == 'auth.login' }}">Login</a>
+                        <a href="{{ url_for('auth.register') }}" class="{{ 'active' if request.endpoint == 'auth.register' }}">Register</a>
+                    </nav>
+                    <div class="nav-actions">
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Login</a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Sign Up</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container" role="status" aria-live="polite">
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="flash-close" aria-label="Dismiss">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div>
+                <strong>Findora</strong> &middot; College Lost &amp; Found Management System
+            </div>
+            <p>&copy; 2026 Findora Campus Portal. Built for secure campus item recovery.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

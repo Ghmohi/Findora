@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard | Findora{% endblock %}
+
+{% block content %}
+{% macro status_badge(status) -%}
+    {% set cls = {
+        'Lost': 'status-lost',
+        'Found': 'status-found',
+        'Claim Pending': 'status-pending',
+        'Recovered': 'status-recovered',
+        'Closed': 'status-closed',
+        'Pending': 'status-pending',
+        'Approved': 'status-approved',
+        'Rejected': 'status-rejected'
+    } %}
+    <span class="status-badge {{ cls.get(status, 'status-closed') }}">{{ status }}</span>
+{%- endmacro %}
+
+<section class="container">
+    <div class="page-header">
+        <div>
+            <span class="page-tag">Student Portal</span>
+            <h1>Welcome back, {{ name }}!</h1>
+            <p class="text-muted">Monitor your lost and found reports, explore campus listings, and track ownership claims.</p>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('items.report_item', type='lost') }}" class="btn btn-primary">+ Report Lost Item</a>
+            <a href="{{ url_for('items.report_item', type='found') }}" class="btn btn-outline">+ Report Found Item</a>
+            <a href="{{ url_for('items.browse_items') }}" class="btn btn-secondary">Browse All Items</a>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p class="stat-label">Reported Lost Items</p>
+            <p class="stat-value">{{ counts.total_lost }}</p>
+            <p class="stat-sub">Lost items you submitted</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Reported Found Items</p>
+            <p class="stat-value">{{ counts.total_found }}</p>
+            <p class="stat-sub">Found items you submitted</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Active Listings</p>
+            <p class="stat-value">{{ counts.active_listings }}</p>
+            <p class="stat-sub">Lost, Found &amp; Claim Pending</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label">Submitted Claims</p>
+            <p class="stat-value">{{ counts.total_claims }}</p>
+            <p class="stat-sub">Total ownership claims</p>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2>My Recent Reports</h2>
+                <p class="text-muted text-small">Latest lost and found items reported by you.</p>
+            </div>
+            <a href="{{ url_for('items.my_reports') }}" class="btn btn-outline btn-sm">View All My Reports</a>
+        </div>
+
+        {% if my_recent_reports %}
+            <div class="items-grid">
+                {% for item in my_recent_reports %}
+                    <article class="item-card">
+                        <div class="item-card-media">
+                            {% if item.image %}
+                                <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.item_name }}">
+                            {% else %}
+                                <div class="item-placeholder">
+                                    <span>&#128230;</span>
+                                    No Image Provided
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="item-card-body">
+                            <div class="badge-row">
+                                <span class="type-badge">{{ item.item_type }}</span>
+                                {{ status_badge(item.status) }}
+                            </div>
+                            <h3>{{ item.item_name }}</h3>
+                            <div class="item-meta">
+                                <span>Category: {{ item.category }}</span>
+                                <span>Location: {{ item.location }}</span>
+                                <span>Date: {{ item.item_date }}</span>
+                            </div>
+                            <div class="item-card-footer">
+                                <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-outline btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">&#128203;</div>
+                <h3>No reports yet</h3>
+                <p>Report a lost or found item on campus to get started.</p>
+                <a href="{{ url_for('items.report_item', type='lost') }}" class="btn btn-primary">Report an Item</a>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2>Recent Claim Activity</h2>
+                <p class="text-muted text-small">Status updates and remarks on your submitted claims.</p>
+            </div>
+            <a href="{{ url_for('claims.my_claims') }}" class="btn btn-outline btn-sm">View All My Claims</a>
+        </div>
+
+        {% if recent_claims %}
+            <div class="claims-list">
+                {% for claim in recent_claims %}
+                    <div class="claim-card">
+                        <div>
+                            <h3>
+                                <a href="{{ url_for('items.item_detail', item_id=claim.item_id) }}" style="color: var(--primary);">
+                                    {{ claim.item_name }}
+                                </a>
+                            </h3>
+                            <p class="text-muted text-small">
+                                Claim #{{ claim.id }} &middot; Location: {{ claim.location }} &middot; Submitted {{ claim.created_at[:10] }}
+                            </p>
+                            {% if claim.admin_remarks %}
+                                <div class="claim-remark-box">
+                                    <strong>Admin Remarks:</strong> {{ claim.admin_remarks }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="badge-row" style="margin-bottom: 0;">
+                            {{ status_badge(claim.status) }}
+                            <a href="{{ url_for('items.item_detail', item_id=claim.item_id) }}" class="btn btn-outline btn-sm">Item Details</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">&#129309;</div>
+                <h3>No claims submitted yet</h3>
+                <p>Browse found items on campus and submit an ownership claim if you spot your belonging.</p>
+                <a href="{{ url_for('items.browse_items', item_type='Found') }}" class="btn btn-primary">Browse Found Items</a>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="section">
+        <div class="section-header">
+            <div>
+                <h2>Recent Campus Listings</h2>
+                <p class="text-muted text-small">Latest lost and found reports across the college.</p>
+            </div>
+            <a href="{{ url_for('items.browse_items') }}" class="btn btn-outline btn-sm">Explore All</a>
+        </div>
+
+        {% if campus_recent_items %}
+            <div class="items-grid">
+                {% for item in campus_recent_items %}
+                    <article class="item-card">
+                        <div class="item-card-media">
+                            {% if item.image %}
+                                <img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.item_name }}">
+                            {% else %}
+                                <div class="item-placeholder">
+                                    <span>&#128230;</span>
+                                    No Image Provided
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="item-card-body">
+                            <div class="badge-row">
+                                <span class="type-badge">{{ item.item_type }}</span>
+                                {{ status_badge(item.status) }}
+                            </div>
+                            <h3>{{ item.item_name }}</h3>
+                            <div class="item-meta">
+                                <span>Category: {{ item.category }}</span>
+                                <span>Location: {{ item.location }}</span>
+                                <span>Date: {{ item.item_date }}</span>
+                            </div>
+                            <div class="item-card-footer">
+                                <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-outline btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">&#128269;</div>
+                <h3>No campus listings yet</h3>
+                <p>Be the first to report a lost or found item on Findora.</p>
+            </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}
